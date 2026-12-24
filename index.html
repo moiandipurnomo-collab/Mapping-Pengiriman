@@ -1,168 +1,67 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard rute pengiriman</title>
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
-<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Rute Pengiriman</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;height:100vh;display:flex;font:14px/1.4 Overpass,system-ui,sans-serif;color:#14283d}
-aside{width:360px;display:flex;flex-direction:column;border-right:1px solid #d5dde4;min-height:0}
-header{background:#00704a;color:#fff;padding:14px 16px}
-h1{margin:0;font-size:20px}
-.f{padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:1px solid #d5dde4}
-label{font-size:12px;color:#5b6b7c}.w{grid-column:1/3}
-select,input,button{width:100%;font:inherit;padding:6px;border:1px solid #d5dde4;border-radius:4px;background:#fff;color:#14283d}
-button{cursor:pointer}
-#list{overflow:auto;flex:1}
-.r{display:block;text-align:left;border:0;border-bottom:1px solid #d5dde4;border-left:5px solid transparent;border-radius:0;padding:10px 12px}
-.r.on{border-left-color:#00704a;background:#eaf5f0}
-.r b{display:block}small{color:#5b6b7c}
-#map{flex:1}
-#note{padding:8px 16px;border-top:1px solid #d5dde4;font-size:12px;max-height:25vh;overflow:auto}
-.pin{border-radius:50%;background:#00704a;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
-.pin.p{background:#e8a200;color:#14283d}
-@media(max-width:720px){body{flex-direction:column-reverse}aside{width:100%;height:55vh}#map{min-height:45vh}}
-</style>
-</head>
-<body>
-<aside>
-  <header><h1>Rute pengiriman</h1><div id="status" aria-live="polite">Memuat data…</div></header>
-  <div class="f">
-    <label class="w">Lokasi pick up<select id="pick"><option value="">Semua lokasi</option></select></label>
-    <label class="w">Filter tanggal berdasarkan<select id="kind"><option value="prep">Tanggal Prepare</option><option value="kirim">Tanggal Kirim</option></select></label>
-    <label>Dari<input type="date" id="from"></label>
-    <label>Sampai<input type="date" id="to"></label>
-    <button id="reset">Tampilkan semua</button>
-    <button id="reload">Muat ulang data</button>
-  </div>
-  <div id="list"></div>
-  <div id="note"></div>
-</aside>
-<div id="map"></div>
+*{box-sizing:border-box}body{margin:0;font:13px system-ui,sans-serif;display:flex;height:100vh;color:#14232d}
+aside{width:340px;display:flex;flex-direction:column;border-right:1px solid #cfd8dd;background:#f5f7f8}
+header{padding:12px;background:#12343b;color:#fff}h1{font-size:17px;margin:0 0 4px}
+.f{padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.f label{font-size:11px}.w{grid-column:1/-1}
+select,input,button{width:100%;padding:6px;border:1px solid #b7c4ca;border-radius:5px;font:inherit;background:#fff;color:inherit}
+#list{overflow:auto;flex:1;padding:0 12px 12px}.r{background:#fff;border:1px solid #d5dee2;border-radius:6px;padding:8px;margin-top:6px;cursor:pointer;text-align:left}
+.r.on{border-color:#d9480f;box-shadow:inset 4px 0 #d9480f}#map{flex:1}#info{padding:8px 12px;background:#fff3d6;display:none;max-height:32vh;overflow:auto}
+.n{background:#d9480f;color:#fff;border:2px solid #fff;border-radius:50%;text-align:center;line-height:22px;font-weight:700}
+@media(max-width:700px){body{flex-direction:column}#map{order:-1;height:55vh;flex:none}aside{width:100%;flex:1;min-height:0}}
+</style></head><body>
+<aside><header><h1>Rute Pengiriman</h1><div id="sum"></div></header>
+<div class="f"><label class="w">Lokasi Pick Up<select id="pu"><option value="">Semua</option></select></label>
+<label class="w">Jenis tanggal<select id="dt"><option value="0">Tanggal Prepare</option><option value="1">Tanggal Kirim</option></select></label>
+<label>Dari<input type="date" id="a"></label><label>Sampai<input type="date" id="b"></label>
+<button class="w" id="reset">Reset / tampilkan semua titik</button></div>
+<div id="info"></div><div id="list"></div></aside><div id="map"></div>
 <script>
-const ID='14kJdP6u3QOml8L1hhiHw9reuTMnQOhcnMGO3YLzcb2Q';
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P={"001 Cokrodiningratan": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/WP9o5bxWj8CTp7ep6", -7.7785847, 110.2962645], "002 Condongcatur": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/FpveRGSoZVy8jyFT6", -7.7700951, 110.4007953], "003 Pandeyan": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/qCNZa5rCuCaAKWxq9", -7.8178009, 110.3867377], "004 Sinduharjo": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/2wmtvA2iLqwRXnE39", -7.7322948, 110.3965461], "005 Podosugih": ["PEKALONGAN", "Warehouse Ops Tegal", "https://maps.app.goo.gl/1gg468dJ83zX1QeM9?g_st=ic", -6.894606, 109.6649352], "006 Renon": ["DENPASAR", "Warehouse Ops Denpasar", "https://maps.app.goo.gl/WZHCa9DmVoCWABwo7?g_st=ic", -8.685066, 115.2407328], "007 Jatimulyo": ["MALANG", "Warehouse Ops Malang", "https://maps.app.goo.gl/8TLgWdBjEtzsVKBx6", -7.4156336, 106.4785264], "008 Bangunharjo": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/wS5UFHTkkjdnhqoG6", -7.8462903, 110.288573], "009 Ngestiharjo": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/Ud9WKLLS5MzanhZX6", -7.7784106, 110.2962644], "010 Pemecutan Klod": ["DENPASAR", "Warehouse Ops Denpasar", "https://maps.app.goo.gl/eBCdXhgDfBRUY4P26", -8.686169, 115.1895677], "011 Kelapa Dua": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/9j8Xj5M1R1gVXWkZA", -6.2370467, 106.6206908], "012 Sukorame": ["GRESIK", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/QXkvc3gQZZdXphYW6", -7.1661418, 112.6399532], "013 Tugu Selatan": ["JAKARTA", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/6b44qDCt6PLt9cNv6", null, null], "014 Gayamsari": ["SEMARANG", "Warehouse Ops Semarang", "https://maps.app.goo.gl/xLaD5qnbpddFzRhp8", -7.3600353, 109.7598487], "015 Sumurboto": ["SEMARANG", "Warehouse Ops Semarang", "https://maps.app.goo.gl/xtR5HjqfPgiSFsmQ8", -6.9809914, 109.2567204], "016 Sumurpecung": ["SERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/yJ98F5yXZD6vqCiG6", -6.1198456, 106.1649875], "017 Gisikdrono": ["SEMARANG", "Warehouse Ops Semarang", "https://maps.app.goo.gl/c8FX82ZEWmMZG8sJ8", -6.9809914, 109.2567204], "018 Pasir Gombong": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/a3Xiv6yokxJnZpHE8", -6.287177499999999, 107.15231039999999], "019 Gonilan": ["SOLO", "Warehouse Ops Solo", "https://maps.app.goo.gl/FJMpLzEM3QBRGMLH7", -7.5540271, 110.6952532], "020 Nusukan": ["SOLO", "Warehouse Ops Solo", "https://maps.app.goo.gl/v5AVqAuWqMx8Bzek6", -7.5528367, 110.8315674], "021 Purwokerto Kulon": ["PURWOKERTO", "Warehouse Ops Purwokerto", "https://maps.app.goo.gl/NKGqD5qxPjNYqjqS9", -7.4292837, 108.957516], "022 Batursari": ["SEMARANG", "Warehouse Ops Semarang", "https://maps.app.goo.gl/A1yp3uxTTXrznQEx5", -7.0358158, 110.4892631], "023 Cilebut Timur": ["BOGOR", "Warehouse Ops Bogor", "https://maps.app.goo.gl/kJR6HABsCcjHiegM8", -6.5333839, 106.7997815], "024 Lontar": ["SURABAYA", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/6JLA7TeJRBiNMZo67", -7.2834482, 112.6657356], "025 Pandanwangi": ["MALANG", "Warehouse Ops Malang", "https://maps.app.goo.gl/xw1dPeWqotSAgsr78", -7.9493056, 112.6584807], "026 Karangasem": ["CILEGON", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/peMPSZnZoQ3Wk1B29", -6.0312975, 106.0646842], "027 Jagasatru": ["CIREBON", "Warehouse Ops Tegal", "https://maps.app.goo.gl/oiR38YuqA5sEwjQp9?g_st=awb", -6.7296982, 108.5632782], "028 Pancoran Mas": ["DEPOK", "Warehouse Ops Bogor", "https://maps.app.goo.gl/SAyyuPpug3YhexYJ6", -6.3995485, 106.8117304], "029 Rawamangun": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/ypT2fbZT8bmnKFADA", -6.1901161, 106.8867369], "030 Klampis Ngasem": ["SURABAYA", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/AvsE7bjNTypo5yAJ8", -7.2831422, 112.5970406], "031 Tambakrejo": ["SURABAYA", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/BLrs35AfhAv69cgh7", -7.2471838, 112.7561519], "032 Randugunting": ["TEGAL", "Warehouse Ops Tegal", "https://maps.app.goo.gl/nvRPnwmJjSB9rEWv9", -6.8775638, 109.1327237], "033 Gunung Anyar Lor": ["SURABAYA", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/HSgPQiT3hQTpVtNDA", -7.3352686, 112.7808269], "034 Menanggal": ["SURABAYA", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/FfkCexZpc1Sx2rh77?g_st=aw", -7.3414316, 112.7253876], "035 Putat Jaya": ["SURABAYA", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/wqXeuX2LZiCBNmaT7", -7.2786875, 112.7237436], "036 Magersari": ["SURABAYA", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/BJvWMX9QyQT3i4MA8", -7.4439309, 112.713459], "037 Aren Jaya": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/WjVjcr6W7cp3Xgey5", null, null], "038 Jatimurni": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/moVmDx2s2mRCUex88?g_st=iwb", -6.3210128, 106.9237599], "039 Loji": ["BOGOR", "Warehouse Ops Bogor", "https://maps.app.goo.gl/BTS1ZZbPsQgqXQJH8?g_st=iwb", -6.5862976, 106.7719777], "040 Jaka Setia": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/6Wec8h4ScgAUpKtU6?g_st=iwb", -6.2801407, 106.9715691], "041 Cilandak Barat": ["JAKARTA", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/PHCWLM1syrNnZb8c8?g_st=iwb", -6.2803935, 106.7917174], "042 Cipedak": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/ueL98iBoxnxV7Qda6", -6.3443649, 106.8036455], "043 Pejagalan": ["JAKARTA", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/AwkJnPzQ6kH8yWz18", -6.1489315, 104.4778443], "044 Semanan": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/QUsRGQRRHkyryb7e7", -6.167109, 106.704813], "045 Sukabumi Utara": ["JAKARTA", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/5aQgGiQPyfUjpqiq8?g_st=iwb", -6.2063307, 106.7759281], "046 Gandasari": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://goo.gl/maps/Njb14KxwE72cjjfo6", -6.183181, 106.637745], "047 Kedaung": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/FNswpZSLFqNSfpc88", -6.3182762, 106.7363489], "048 Gaga": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/8sqCfUnETUrrXp1U8", -6.2391612, 106.7272702], "049 Manggarai Selatan": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/MwCgXoELn7C8wFwG8?g_st=iwb", -6.2197092, 106.8457102], "050 Jaticempaka": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/hggXKFjwHgwxczNf9?g_st=iwb", -6.2664995, 106.911307], "051 Kemayoran": ["JAKARTA", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/fRWKQY79GpsJdpc16", -6.1655481, 106.8474123], "052 Kampung Tengah": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/NH4oRfsBkUkmEFyb6", -6.2896369, 106.8599649], "053 Mekarsari": ["DEPOK", "Warehouse Ops Bogor", "https://maps.app.goo.gl/zCsQN4ty7hcCN4Nz7", -6.3694258, 106.8605551], "054 Kota Baru": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/33knGorvL83JXTiR9", -6.2124331, 106.9665032], "055 Mampang Prapatan": ["JAKARTA", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/EPsjgUMzJqt6tc2P8", null, null], "056 Kopo": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/hbDd4B8Yc8DzUHo88?g_st=iwb", -6.9452163, 107.5891872], "057 Babakan Sari": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/25r6Tw5nisHupZMK9", -6.9244687, 107.6515125], "058 Citeureup": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/tv713GiJE4YKxWj2A", -6.866004, 107.543316], "059 Sukabungah": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/jMN2iV7fww4zgZRn8", -6.8895751, 107.5910201], "060 Sukun": ["MALANG", "Warehouse Ops Malang", "https://maps.app.goo.gl/X2nzqGenWhYRmW9H6", -7.9936389, 112.6179807], "061 Mataram Timur": ["LOMBOK", "Warehouse Ops Denpasar", "https://maps.app.goo.gl/B321qMXX9Gi56Unh6", -8.584687, 116.1005794], "062 Pemecutan Kaja": ["DENPASAR", "Warehouse Ops Denpasar", "https://maps.app.goo.gl/9VMikNR2Tm8VwpZ2A", -8.642473, 115.2034178], "063 Gudang": ["BOGOR", "Warehouse Ops Bogor", "https://maps.app.goo.gl/uizgTi6ZNF6Fa8bH9", null, null], "064 Pabuaran": ["BOGOR", "Warehouse Ops Bogor", "https://maps.app.goo.gl/zodv2a5hiDe6v59s8", null, null], "065 Melong": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/ajWChXLARKTba1af8", -6.9226608, 107.554727], "066 Jayaraga": ["GARUT", "Warehouse Ops Bandung", "https://maps.app.goo.gl/Kwn965BpMB1TGV2D7", -7.2009199, 107.8943194], "067 Kebon Pisang": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/NBxbfAgWsUHtAnkd9", -6.9198384, 107.5099639], "068 Sumber Rejo": ["LAMPUNG", "Warehouse Ops Lampung", "https://maps.app.goo.gl/Pv9GqprQnzow6VmU8", -5.393574, 105.2180269], "069 Bojongsoang": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/9TakLtVeoY3RsJUGA", -6.9802728, 107.6332424], "070 Sepang Jaya": ["LAMPUNG", "Warehouse Ops Lampung", "https://maps.app.goo.gl/J91sJ8a1cwi6djpq7", -5.3724797, 105.2733802], "071 Kebon Jeruk": ["LAMPUNG", "Warehouse Ops Lampung", "https://maps.app.goo.gl/5QshxufxjRveuzBK8", -5.4148684, 105.2615311], "072 Pahlawan": ["PALEMBANG", "Warehouse Ops Palembang", "https://maps.app.goo.gl/zvjwkQ8uQDidLquh9", -2.9594291, 104.7114588], "073 Bukit Lama": ["PALEMBANG", "Warehouse Ops Palembang", "https://maps.app.goo.gl/x3CxWXfizy8xrVpT8", -3.0024993, 104.7301041], "074 Kebun Bunga": ["PALEMBANG", "Warehouse Ops Palembang", "https://maps.app.goo.gl/qJzEMZgziaGXrxbB6", -2.9238247, 104.7179963], "075 14 Ulu": ["PALEMBANG", "Warehouse Ops Palembang", "https://maps.app.goo.gl/ULcDwrqFk7xFn28F8", -2.986212, 104.6954688], "076 Sialang": ["PALEMBANG", "Warehouse Ops Palembang", "https://maps.app.goo.gl/HVSZc3dR8aoE3ZgHA", -2.986212, 104.6954688], "077 Demaan": ["KUDUS", "Warehouse Ops Semarang", "https://maps.app.goo.gl/Yv1xRr3FEMdsMHC47", -6.8056711, 110.8387711], "078 Ciangsana": ["BOGOR", "Warehouse Ops Bogor", "https://maps.app.goo.gl/JW6SvDFtU8UsFoaG6", -6.3778629, 106.9400826], "079 Lengkong Karya": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/R1rvRWLC7FtDCQbm8", -6.2787991, 106.6689293], "080 Padurenan": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/N3MCk2mZQE5xcAzCA", -6.3199628, 107.01501119999999], "081 Kalicacing": ["SALATIGA", "Warehouse Ops Semarang", "https://maps.app.goo.gl/fob6RZo1UXJgAUDX7", -7.3351798, 110.4979921], "082 Klegen": ["MADIUN", "Warehouse Ops Solo", "https://maps.app.goo.gl/5S11ZmnCDu7CtVcH8", -7.6323118, 111.5292549], "083 Jagalan": ["KEDIRI", "Warehouse Ops Malang", "https://maps.app.goo.gl/vCtnn8WcuT3b4oAz9", -7.8212914, 112.0126076], "084 Kanigaran": ["PROBOLINGGO", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/jRjbKkKw9V5BGaAj7", -7.7611284, 113.2117043], "085 Kebonsari": ["PASURUAN", "Warehouse Ops Surabaya", "https://maps.app.goo.gl/44GxajRzZwGWJBd87", -7.6452932, 112.9011403], "086 Cikampek Barat": ["KARAWANG", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/5JzsoVf7ENkXhxuy6?g_st=ic", -6.401882, 107.459778], "087 Cibalongsari": ["KARAWANG", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/2msjqSggcaSiCsZJ6?g_st=ic", -6.3546209, 107.3703168], "088 Wanasari": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/efoFa248rj9JGi4Q8?g_st=ic", -6.2532336, 107.0924437], "089 Bahagia": ["BEKASI", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/j4VkLdu7YGA9GGZx9", -6.1896791, 107.0274882], "090 Adiarsa Timur": ["KARAWANG", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/mYY1fRmgjt4XasWe9?g_st=ic", -6.325348, 107.3116834], "091 Kuta Jaya": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/RHUoY3h363DC3J529?g_st=ic", -6.1651093, 106.5755401], "092 Bojongsari Baru": ["DEPOK", "Warehouse Ops Bogor", "https://maps.app.goo.gl/sxvReFHrVq74fRzKA?g_st=ic", -6.3828062, 106.7463579], "093 Pabuaran Barat": ["BOGOR", "Warehouse Ops Bogor", "https://maps.app.goo.gl/xaPfrwwoWvER61GA8?g_st=ic", -6.4585561, 106.7969658], "094 Cipadung Kidul": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/VnZRTEhJDMoHzEqx6?g_st=ic", -6.9347319, 107.7207354], "095 Sayang": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/MUQnMH7whoY6bW4N6?g_st=ic", -6.9523619, 107.771289], "096 Sanggrahan": ["SOLO", "Warehouse Ops Solo", "https://maps.app.goo.gl/qJPVMyuhbzPzxA5B6", -7.7001272, 110.4170092], "097 Nagarawangi": ["TASIKMALAYA", "Warehouse Ops Bandung", "https://maps.app.goo.gl/Ui1XJRYEgSoe21Yo6", -7.3322444, 108.2124476], "098 Umbulmartani": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/QUm9Va87xWAMWaFGA", -7.6858333, 110.4189722], "099 Cijantung": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/mS8eD7iNAWwR2HnQA", -6.3264223, 106.8584913], "100 Jatijajar": ["DEPOK", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/1kmfJpVj3dDtTfFM9", -6.4125838, 106.8664864], "101 Cakung Barat": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/c1Zt2MfKE7p5MQTe6", -6.16491, 106.9342826], "102 Pondok Ranji": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/82W26MCraagyh6bv7", -6.2792484, 106.7326889], "103 Kunciran Indah": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/bs7xcvQFGUFsaSqV6", -6.2223479, 106.6827407], "104 Kademangan": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/SD4tsf2CW5Z5J1Cr7", -6.3387787, 106.6680002], "105 Cibeunying": ["BANDUNG", "Warehouse Ops Bandung", "https://maps.app.goo.gl/pt4fKuNeafgHU1UaA", -6.8858874, 107.6349478], "106 Cengkareng Timur": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/K2ycu3PZ9hXXTBER6", -6.1239216, 106.7332907], "107 Kota Bambu Utara": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/Lu9BoPSR9J1srvp69", -6.1835759, 106.8083751], "108 Sukamulya": ["TANGERANG", "Warehouse Ops Jakarta 2", "https://maps.app.goo.gl/sHLkmozBurvATsxR8", -6.2362674, 106.5111528], "109 Cawang": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/hhfp17J3ncBsdyHNA", null, null], "110 Nagri Kaler": ["PURWAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/i8nPDBoYXx17Jjpo8", -6.5465126, 107.441713], "111 Kembangan Utara": ["JAKARTA", "Warehouse Ops Jakarta 1", "https://maps.app.goo.gl/5qiGrhgXQyxWLSe28", -6.1796089, 106.7342205], "112 Purwomartani": ["YOGYAKARTA", "Warehouse Ops Jogja", "https://maps.app.goo.gl/u9z5WeFrMsh8tvnc6", -7.7558158, 110.4479241], "113 Tlogoadi": ["YOGYAKARTA", "Warehouse Ops Jogja", null, null, null], "RDC-001": ["TANGERANG", "Regional Distribution Center-001", "https://maps.app.goo.gl/ykejsYDja4NxaQVF7", -6.2043469, 106.6022964], "RDC-002": ["TEGAL", "Regional Distribution Center-002", "https://maps.app.goo.gl/nvRPnwmJjSB9rEWv9", -6.8775638, 109.1327237], "RDC-003": ["YOGYAKARTA", "Regional Distribution Center-003", "https://maps.app.goo.gl/WP9o5bxWj8CTp7ep6", -7.7785847, 110.2962645], "RDC-004": ["PASURUAN", "Regional Distribution Center-004", "https://maps.app.goo.gl/44GxajRzZwGWJBd87", -7.6452932, 112.9011403]},R=[["2026-01-02", "2026-01-02", "2026-01-02", "RDC-001", ["058 Citeureup", "059 Sukabungah"], "Bersama ST untuk Warehouse Bandung"], ["2026-01-03", "2026-01-04", "2026-01-04", "Warehouse Ops Bandung", ["094 Cipadung Kidul", "095 Sayang", "066 Jayaraga", "097 Nagarawangi"], ""], ["2026-01-03", "2026-01-04", "2026-01-05", "RDC-003", ["082 Klegen"], "Dengan ASE Logistik"], ["2026-01-03", "2026-01-04", "2026-01-04", "RDC-003", ["019 Gonilan", "020 Nusukan", "096 Sanggrahan"], ""], ["2026-01-03", "2026-01-03", "2026-01-03", "RDC-003", ["001 Cokrodiningratan"], ""], ["2026-01-03", "2026-01-04", "2026-01-04", "Warehouse Ops Semarang", ["081 Kalicacing"], ""], ["2026-01-03", "2026-01-04", "2026-01-04", "Warehouse Ops Semarang", ["077 Demaan"], ""], ["2026-01-03", "2026-01-03", "2026-01-03", "Warehouse Ops Semarang", ["022 Batursari"], ""], ["2026-01-03", "2026-01-04", "2026-01-04", "Warehouse Ops Tegal", ["005 Podosugih"], ""], ["2026-01-03", "2026-01-04", "2026-01-04", "Warehouse Ops Tegal", ["027 Jagasatru"], ""], ["2026-01-03", "2026-01-03", "2026-01-03", "Warehouse Ops Tegal", ["032 Randugunting"], ""], ["2026-01-04", "2026-01-04", "2026-01-04", "RDC-004", ["085 Kebonsari"], ""], ["2026-01-04", "2026-01-04", "2026-01-04", "RDC-004", ["086 Kanigaran"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-004", ["083 Jagalan"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-004", ["025 Pandanwangi", "007 Jatimulyo", "060 Sukun"], "Telah di ST dari RDC-004"], ["2026-01-04", "2026-01-04", "2026-01-08", "RDC-004", ["061 Mataram Timur"], "Dengan L&T Logistic"], ["2026-01-04", "2026-01-04", "2026-01-04", "Warehouse Ops Denpasar", ["060 Renon", "010 Pemecutan Klod", "062 Pemecutan Kaja"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "Warehouse Ops Bandung", ["067 Kebon Pisang", "056 Kopo", "065 Melong"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "Warehouse Ops Bandung", ["105 Cibeunying", "057 Babakan Sari", "069 Bojongsoang"], ""], ["2026-01-04", "2026-01-04", "2026-01-04", "Warehouse Ops Purwokerto", ["021 Purwokerto Kulon"], "Dengan ASE Logistik"], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-003", ["009 Ngestiharjo", "008 Bangunharjo", "003 Pandeyan"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-003", ["004 Sinduharjo", "002 Condongcatur", "112 Purwomartani"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-003", ["113 Tlogoadi", "098 Purwomartani"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "Warehouse Ops Semarang", ["014 Gayamsari", "017 Gisikdrono", "015 Sumurboto"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-001", ["108 Sukamulya", "016 Sumurpecung", "026 Karangasem"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-001", ["090 Adiarsa Timur", "087 Cibalongsari", "086 Cikampek Barat", "110 Nagri Kaler"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-001", ["023 Cilebut Timur", "039 Loji", "063 Gudang"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-001", ["037 Aren Jaya", "088 Wanasari", "018 Pasir Gombong"], ""], ["2026-01-04", "2026-01-05", "2026-01-05", "RDC-001", ["045 Sukabumi Utara", "107 Kota Bambu Utara", "051 Kemayoran", "013 Tugu Selatan"], ""], ["2026-01-05", "2026-01-06", "2026-01-06", "Warehouse Ops Palembang", ["071 Kebon Jeruk", "068 Sumber Rejo", "070 Sepang Jaya"], ""], ["2026-01-05", "2026-01-06", "2026-01-06", "Warehouse Ops Palembang", ["076 Sialang", "072 Pahlawan", "074 Kebun Bunga"], ""], ["2026-01-05", "2026-01-06", "2026-01-06", "Warehouse Ops Lampung", ["075 14 Ulu", "073 Bukit Lama"], ""], ["2026-01-06", "2026-01-07", "2026-01-07", "RDC-001", ["052 Kampung Tengah", "054 Kota Baru", "089 Bahagia"], ""], ["2026-01-06", "2026-01-07", "2026-01-07", "RDC-001", ["109 Cawang", "050 Jati Cempaka", "040 Jaka Setia", "080 Padurenan"], ""], ["2026-01-06", "2026-01-07", "2026-01-07", "RDC-001", ["092 Bojongsari Baru", "028 Pancoran Mas", "093 Pabuaran Barat", "064 Pabuaran"], ""], ["2026-01-06", "2026-01-07", "2026-01-07", "RDC-001", ["042 Cipedak", "053 Mekarsari", "100 Jatijajar", "078 Ciangsana"], ""], ["2026-01-06", "2026-01-07", "2026-01-07", "RDC-001", ["044 Semanan", "111 Kembangan Utara", "106 Cengkareng Timur"], ""], ["2026-01-08", "2026-01-09", "2026-01-09", "RDC-001", ["011 Kelapa Dua", "046 Gandasari", "091 Kuta Jaya"], ""], ["2026-01-08", "2026-01-09", "2026-01-09", "RDC-001", ["103 Kunciran Indah", "079 Lengkong Karya", "104 Kademangan"], ""], ["2026-01-08", "2026-01-09", "2026-01-09", "RDC-001", ["048 Gaga", "102 Pondok Ranji", "047 Kedaung"], ""], ["2026-01-08", "2026-01-09", "2026-01-09", "RDC-001", ["049 Manggarai Selatan", "029 Rawamangun", "101 Cakung Barat"], ""], ["2026-01-08", "2026-01-09", "2026-01-09", "RDC-001", ["041 Cilandak Barat", "099 Cijantung", "038 Jatimurni"], ""]];
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let G={};try{G=JSON.parse(localStorage.getItem('gudang'))||{}}catch(e){}
+const pos=n=>G[n]||(P[n]&&P[n][3]!=null?[P[n][3],P[n][4]]:null);
 const map=L.map('map').setView([-6.5,110],6);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
-const layer=L.layerGroup().addTo(map), cache={};
-let places=[], routes=[], selected=null, drawNo=0;
-
-// Membaca tab Google Sheet (JSONP, jalan juga saat file dibuka langsung)
-function sheet(name){
-  return new Promise((ok,fail)=>{
-    const cb='cb'+Date.now()+name, s=document.createElement('script');
-    const done=()=>{clearTimeout(t);s.remove();delete window[cb]};
-    const t=setTimeout(()=>{done();fail(Error('Waktu habis membaca tab '+name))},15000);
-    window[cb]=res=>{
-      done();
-      if(res.status==='error') return fail(Error('Tab '+name+' tidak bisa dibaca'));
-      const head=res.table.cols.map(c=>c.label.trim());
-      ok(res.table.rows.map(r=>Object.fromEntries(head.map((h,i)=>[h,r.c[i]?.v??'']))));
-    };
-    s.onerror=()=>{done();fail(Error('Tidak bisa terhubung ke Google Sheet'))};
-    s.src=`https://docs.google.com/spreadsheets/d/${ID}/gviz/tq?sheet=${name}&headers=1&tqx=out:json;responseHandler:${cb}&_=${Date.now()}`;
-    document.head.appendChild(s);
-  });
-}
-const iso=v=>{const m=String(v).match(/^Date\((\d+),(\d+),(\d+)/);return m?`${m[1]}-${String(+m[2]+1).padStart(2,'0')}-${m[3].padStart(2,'0')}`:''};
-const key=s=>String(s).toLowerCase().replace(/\s+/g,'');
-const bare=s=>key(String(s).replace(/^\d+\s*/,''));
-const find=n=>places.find(p=>key(p.name)===key(n))||places.find(p=>bare(p.name)===bare(n));
-
-function toPlace(r){
-  let a=parseFloat(r.Latitude), b=parseFloat(r.Longitude);
-  // Isi kolom Longitude dan Latitude di sheet tertukar, jadi dikenali dari nilainya
-  if(Math.abs(a)>90) [a,b]=[b,a];
-  return {name:String(r.Branch).trim(),kota:r.Kota,alamat:r.Lokasi,link:r.Maps,ll:isFinite(a)&&isFinite(b)?[a,b]:null};
-}
-async function load(){
-  $('status').textContent='Memuat data…';
-  try{
-    const [j,m]=await Promise.all([sheet('Jalur'),sheet('Maps')]);
-    places=m.filter(r=>r.Branch).map(toPlace);
-    routes=j.filter(r=>r['Pick Up']).map((r,i)=>({
-      id:i,prep:iso(r.Prepare),kirim:iso(r['Tanggal Kirim']),
-      pick:String(r['Pick Up']).trim(),ket:r.Keterangan,
-      stops:[1,2,3,4].map(n=>String(r['Destination '+n]||'').trim()).filter(Boolean)
-    }));
-    const cur=$('pick').value;
-    $('pick').innerHTML='<option value="">Semua lokasi</option>'+[...new Set(routes.map(r=>r.pick))].sort().map(p=>`<option>${esc(p)}</option>`).join('');
-    $('pick').value=cur;
-    $('status').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID');
-    render();
-  }catch(e){
-    $('status').textContent=e.message+'. Cek internet dan akses berbagi sheet.';
-  }
-}
-const shown=()=>routes.filter(r=>{
-  const d=r[$('kind').value], p=$('pick').value, a=$('from').value, b=$('to').value;
-  return (!p||r.pick===p)&&(!a||d>=a)&&(!b||(d&&d<=b));
-});
-function marker(p,text,isPick){
-  const size=text?26:14;
-  L.marker(p.ll,{title:p.name,icon:L.divIcon({className:'',iconSize:[size,size],html:`<div class="pin ${isPick?'p':''}" style="width:${size}px;height:${size}px">${text}</div>`})})
-   .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.kota)}<br>${esc(p.alamat)}${/^https:/.test(p.link)?`<br><a href="${esc(p.link)}" target="_blank" rel="noopener">Buka di Google Maps</a>`:''}`)
-   .addTo(layer);
-}
-function render(){
-  const list=shown();
-  if(!list.some(r=>r.id===selected)) selected=null;
-  const top=$('list').scrollTop;
-  $('list').innerHTML=list.map(r=>`<button class="r ${r.id===selected?'on':''}" data-id="${r.id}"><b>${esc(r.pick)}</b>${r.stops.map(esc).join(', ')}<br><small>Prepare ${r.prep}, kirim ${r.kirim}${r.ket?'<br>'+esc(r.ket):''}</small></button>`).join('')||'<p style="padding:16px">Tidak ada rute. Ubah filter atau pilih Tampilkan semua.</p>';
-  $('list').scrollTop=top;
-  draw(list);
-}
-async function draw(list){
-  const no=++drawNo; layer.clearLayers();
-  const r=routes.find(x=>x.id===selected);
-  if(!r){
-    const all=!$('pick').value&&!$('from').value&&!$('to').value;
-    const used=new Set(list.flatMap(x=>[x.pick,...x.stops]).map(find));
-    const pts=places.filter(p=>p.ll&&(all||used.has(p)));
-    pts.forEach(p=>marker(p,'',/^(RDC|Warehouse)/.test(p.name)));
-    if(pts.length) map.fitBounds(pts.map(p=>p.ll),{padding:[30,30]});
-    const bad=places.filter(p=>!p.ll).map(p=>p.name);
-    $('note').innerHTML=`${list.length} rute, ${pts.length} titik di peta.`+(bad.length?`<br>Tanpa koordinat: ${bad.map(esc).join(', ')}`:'');
-    return;
-  }
-  const stops=[r.pick,...r.stops].map((n,i)=>({n,i,p:find(n)}));
-  const ok=stops.filter(s=>s.p?.ll), missing=stops.filter(s=>!s.p?.ll);
-  ok.forEach(s=>marker(s.p,s.i||'P',!s.i));
-  const pts=ok.map(s=>s.p.ll);
-  if(pts.length) map.fitBounds(pts,{padding:[60,60],maxZoom:13});
-  let info=`<b>${esc(r.pick)}</b><br>`+stops.map(s=>`${s.i||'P'}. ${esc(s.n)}${s.p&&s.p.name!==s.n?' (dipakai titik '+esc(s.p.name)+')':''}`).join('<br>');
-  if(missing.length) info+=`<br><b style="color:#b3261e">Belum ada koordinat: ${missing.map(s=>esc(s.n)).join(', ')}. Jalur tidak lengkap.</b>`;
-  $('note').innerHTML=info;
-  if(pts.length<2) return;
-  const q=pts.map(p=>p[1]+','+p[0]).join(';');
-  try{
-    if(!cache[q]){
-      const d=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${q}?overview=full&geometries=geojson`)).json();
-      if(d.code!=='Ok') throw Error(d.code);
-      cache[q]=d.routes[0];
-    }
-    if(no!==drawNo) return;
-    const o=cache[q];
-    L.geoJSON(o.geometry,{style:{color:'#00704a',weight:5}}).addTo(layer);
-    $('note').innerHTML=info+`<br>Jarak jalan sekitar ${(o.distance/1000).toFixed(1)} km, waktu tempuh sekitar ${(o.duration/3600).toFixed(1)} jam (belum termasuk macet dan bongkar muat).`;
-  }catch(e){
-    if(no!==drawNo) return;
-    L.polyline(pts,{color:'#00704a',dashArray:'8 8'}).addTo(layer);
-    $('note').innerHTML=info+'<br>Rute jalan OSRM gagal dimuat. Garis putus-putus hanya garis lurus.';
-  }
-}
-$('list').onclick=e=>{const b=e.target.closest('.r');if(!b)return;selected=selected===+b.dataset.id?null:+b.dataset.id;render()};
-['pick','kind','from','to'].forEach(i=>$(i).onchange=()=>{selected=null;render()});
-$('reset').onclick=()=>{$('pick').value=$('from').value=$('to').value='';selected=null;render()};
-$('reload').onclick=load;
-load();
-// Perbarui otomatis tiap 2 menit, hanya saat tidak ada rute yang sedang dilihat
-setInterval(()=>{if(selected===null)load()},120000);
-</script>
-</body>
-</html>
+const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:19}).addTo(map);
+L.control.layers({'Esri':esri,'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'})}).addTo(map);
+const all=L.layerGroup().addTo(map),route=L.layerGroup().addTo(map);
+let sel=null,seq=0,setting=null;
+const popup=n=>{const v=P[n];return '<b>'+esc(n)+'</b><br>'+(v?esc(v[0])+' · '+esc(v[1])+(/^https/.test(v[2])?'<br><a target="_blank" href="'+esc(v[2])+'">Buka Google Maps</a>':''):'Posisi diatur manual')};
+function points(names,fit){all.clearLayers();const b=[];names.forEach(n=>{const p=pos(n);if(!p)return;b.push(p);
+ L.circleMarker(p,{radius:6,color:'#fff',weight:2,fillColor:n.startsWith('RDC')||n.startsWith('Ware')?'#d9480f':'#0b7285',fillOpacity:1}).bindPopup(popup(n)).bindTooltip(esc(n)).addTo(all)});
+ if(fit&&b.length)map.fitBounds(b,{padding:[30,30],maxZoom:13})}
+function filtered(){const i=+$('dt').value,a=$('a').value,b=$('b').value,p=$('pu').value;
+ return R.filter(r=>(!p||r[3]==p)&&(!a||r[i]>=a)&&(!b||(r[i]&&r[i]<=b)))}
+const names=()=>[...new Set([...Object.keys(P),...Object.keys(G)])];
+function render(){seq++;sel=null;setting=null;route.clearLayers();$('info').style.display='none';
+ const f=filtered(),any=$('pu').value||$('a').value||$('b').value;
+ $('sum').textContent=f.length+' rute · '+names().filter(pos).length+' titik berkoordinat';
+ $('list').innerHTML=f.map(r=>'<div class="r" tabindex="0" data-i="'+R.indexOf(r)+'"><b>'+esc(r[3])+'</b> → '+r[4].map(esc).join(' → ')+'<br><small>Prepare '+r[0]+' · Kirim '+r[1]+'</small></div>').join('')||'<p>Tidak ada rute untuk filter ini.</p>';
+ points(any?[...new Set(f.flatMap(r=>[r[3],...r[4]]))]:names(),true)}
+async function show(i){const r=R[i],id=++seq;sel=i;setting=null;route.clearLayers();all.clearLayers();
+ document.querySelectorAll('.r').forEach(e=>e.classList.toggle('on',+e.dataset.i==i));
+ const stops=[r[3],...r[4]],ok=stops.filter(pos),miss=stops.filter(n=>!pos(n)),pts=ok.map(pos);
+ pts.forEach((p,k)=>L.marker(p,{icon:L.divIcon({className:'n',html:ok[k]==r[3]?'P':stops.indexOf(ok[k]),iconSize:[26,26]})}).bindPopup(popup(ok[k])).bindTooltip(esc(ok[k])).addTo(route));
+ if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:13});
+ const box=$('info');box.style.display='block';
+ const base='<b>'+stops.map(esc).join(' → ')+'</b><br>Terima: '+r[2]+(r[5]?'<br>'+esc(r[5]):'')+(miss.length?'<br>⚠ Tanpa koordinat: '+miss.map(esc).join(', '):'');
+ const say=t=>{box.innerHTML=base+'<br>'+t+(!P[r[3]]?'<br><button id="set">'+(G[r[3]]?'Ubah':'Atur')+' posisi '+esc(r[3])+'</button>':'');
+  const s=$('set');if(s)s.onclick=()=>{setting=r[3];s.textContent='Sekarang klik lokasi gudang di peta'}};
+ if(pts.length<2){say('Butuh minimal 2 titik untuk membuat jalur.');return}
+ say('Menghitung jalur…');
+ try{const res=await fetch('https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p[1]+','+p[0]).join(';')+'?overview=full&geometries=geojson');
+  const j=await res.json();if(id!=seq)return;const x=j.routes[0];
+  const line=L.geoJSON(x.geometry,{style:{color:'#d9480f',weight:5}}).addTo(route);map.fitBounds(line.getBounds(),{padding:[40,40]});
+  say('Jarak ± '+(x.distance/1000).toFixed(1)+' km · waktu tempuh ± '+Math.floor(x.duration/3600)+' j '+Math.round(x.duration%3600/60)+' m')}
+ catch(e){if(id!=seq)return;L.polyline(pts,{color:'#d9480f',dashArray:'8 8'}).addTo(route);say('OSRM tidak merespons. Garis putus-putus hanya garis lurus.')}}
+map.on('click',e=>{if(!setting)return;G[setting]=[e.latlng.lat,e.latlng.lng];try{localStorage.setItem('gudang',JSON.stringify(G))}catch(x){}show(sel)});
+$('list').onclick=e=>{const c=e.target.closest('.r');if(c)show(+c.dataset.i)};
+$('list').onkeydown=e=>{if(e.key=='Enter')$('list').onclick(e)};
+[...new Set(R.map(r=>r[3]))].sort().forEach(p=>$('pu').add(new Option(p,p)));
+['pu','dt','a','b'].forEach(i=>$(i).onchange=render);
+$('reset').onclick=()=>{$('pu').value=$('a').value=$('b').value='';render()};
+render();
+</script></body></html>
